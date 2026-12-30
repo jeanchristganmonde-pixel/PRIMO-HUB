@@ -1,0 +1,582 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101828">
+<title>PRIMO HUB — Votre univers numérique</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+:root {
+  --blue:#3978f6;
+  --dark:#101828;
+  --light:#f5f7fb;
+  --white:#ffffff;
+  --muted:#718096;
+  --border:#e5eaf2;
+}
+
+* { box-sizing:border-box; margin:0; padding:0; }
+
+body {
+  font-family:Arial,sans-serif;
+  background:var(--light);
+  color:var(--dark);
+}
+
+button,input { font:inherit; }
+button { cursor:pointer; }
+
+header {
+  background:white;
+  padding:17px 6%;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  border-bottom:1px solid var(--border);
+  position:sticky;
+  top:0;
+  z-index:10;
+}
+
+.logo {
+  color:var(--blue);
+  font-size:24px;
+  font-weight:800;
+}
+
+.container {
+  max-width:1150px;
+  margin:auto;
+  padding:30px 18px;
+}
+
+.hero {
+  background:linear-gradient(120deg,#173b80,#3978f6);
+  color:white;
+  padding:35px 25px;
+  border-radius:20px;
+  margin-bottom:30px;
+}
+
+.hero h1 { font-size:29px; margin-bottom:12px; }
+.hero p { line-height:1.7; opacity:.9; }
+
+h2 { margin:28px 0 17px; font-size:21px; }
+
+.stats,.apps {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+  gap:15px;
+}
+
+.card {
+  background:white;
+  border:1px solid var(--border);
+  padding:20px;
+  border-radius:15px;
+  box-shadow:0 3px 12px #182d5008;
+}
+
+.stat-number {
+  font-size:28px;
+  font-weight:bold;
+  color:var(--blue);
+}
+
+.card p {
+  color:var(--muted);
+  font-size:13px;
+  margin-top:8px;
+}
+
+.app-icon { font-size:34px; margin-bottom:13px; }
+.card h3 { margin-bottom:5px; }
+
+.app-actions {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin-top:16px;
+}
+
+.open-btn,.favorite-btn {
+  border:0;
+  border-radius:8px;
+  padding:10px 12px;
+  font-size:13px;
+  font-weight:bold;
+}
+
+.open-btn { background:#edf3ff; color:var(--blue); }
+.favorite-btn { background:#f1f3f7; color:#64748b; }
+
+#auth {
+  max-width:420px;
+  margin:45px auto;
+  background:white;
+  padding:25px;
+  border-radius:16px;
+  box-shadow:0 5px 25px #0001;
+}
+
+#auth input {
+  width:100%;
+  padding:14px;
+  margin:10px 0;
+  border:1px solid var(--border);
+  border-radius:9px;
+}
+
+.primary-btn {
+  width:100%;
+  padding:13px;
+  border:0;
+  border-radius:9px;
+  background:var(--blue);
+  color:white;
+  font-weight:bold;
+}
+
+.secondary-btn {
+  width:100%;
+  padding:13px;
+  margin-top:10px;
+  border:0;
+  border-radius:9px;
+  background:#edf3ff;
+  color:var(--blue);
+  font-weight:bold;
+}
+
+#message { margin-top:13px; font-size:14px; color:var(--blue); }
+
+.search-box {
+  width:100%;
+  padding:15px;
+  border:1px solid var(--border);
+  border-radius:11px;
+  margin-bottom:15px;
+  background:white;
+}
+
+.categories {
+  display:flex;
+  gap:9px;
+  flex-wrap:wrap;
+  margin-bottom:20px;
+}
+
+.category-btn {
+  border:1px solid var(--border);
+  background:white;
+  color:#536176;
+  padding:9px 14px;
+  border-radius:20px;
+}
+
+.category-btn.active {
+  background:var(--blue);
+  color:white;
+  border-color:var(--blue);
+}
+
+.hidden { display:none!important; }
+
+.empty {
+  text-align:center;
+  padding:25px;
+  color:var(--muted);
+}
+
+footer {
+  text-align:center;
+  padding:25px;
+  color:#8793a7;
+  font-size:13px;
+}
+
+@media(max-width:500px) {
+  .hero h1 { font-size:24px; }
+  header { padding:15px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">PRIMO HUB.</div>
+  <button id="logout" class="hidden"
+    onclick="logout()"
+    style="background:#edf3ff;color:#3978f6;padding:10px 14px">
+    Déconnexion
+  </button>
+</header>
+
+<main class="container">
+
+<section id="auth">
+  <h2>Bienvenue sur PRIMO HUB</h2>
+  <p>Ton univers numérique commence ici.</p>
+
+  <input id="email" type="email" placeholder="Adresse e-mail">
+  <input id="password" type="password" placeholder="Mot de passe">
+
+  <button class="primary-btn" onclick="signIn()">
+    Se connecter
+  </button>
+
+  <button class="secondary-btn" onclick="signUp()">
+    Créer un compte
+  </button>
+
+  <div id="message"></div>
+</section>
+
+<section id="dashboard" class="hidden">
+
+  <div class="hero">
+    <h1>Bienvenue dans PRIMO HUB.</h1>
+    <p>
+      Ton univers numérique, au même endroit.
+      Retrouve tes outils, organise tes projets
+      et développe ton activité.
+    </p>
+  </div>
+
+  <h2>Mon espace</h2>
+
+  <div class="stats">
+    <div class="card">
+      <div class="stat-number" id="totalApps">10</div>
+      <p>Applications disponibles</p>
+    </div>
+
+    <div class="card">
+      <div class="stat-number" id="totalFavorites">0</div>
+      <p>Applications favorites</p>
+    </div>
+
+    <div class="card">
+      <div class="stat-number">01</div>
+      <p>Espace personnel</p>
+    </div>
+  </div>
+
+  <h2>Catalogue des applications</h2>
+
+  <input
+    id="search"
+    class="search-box"
+    type="search"
+    placeholder="Rechercher une application..."
+  >
+
+  <div class="categories" id="categories"></div>
+
+  <div class="apps" id="appList"></div>
+
+  <h2>Mes applications favorites</h2>
+  <div class="apps" id="favoriteList"></div>
+
+  <h2>Automatisations</h2>
+  <div class="card">
+    <div class="app-icon">⚙️</div>
+    <h3>Centre d'automatisation</h3>
+    <p>
+      Connecte tes outils et prépare tes
+      automatisations depuis un seul espace.
+    </p>
+    <p>Module en cours de développement.</p>
+  </div>
+
+</section>
+</main>
+
+<footer>
+© 2026 PRIMO HUB — Tous droits réservés.
+</footer>
+
+<script>
+
+// CONFIGURATION SUPABASE
+
+const SUPABASE_URL = "TON_PROJECT_URL";
+const SUPABASE_KEY = "TA_PUBLISHABLE_KEY";
+
+let supabaseClient = null;
+
+if (
+  SUPABASE_URL.startsWith("https://") &&
+  SUPABASE_KEY.startsWith("sb_publishable_")
+) {
+  supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+  );
+}
+
+// CATALOGUE
+
+const apps = [
+  {name:"Canva",icon:"🎨",category:"Design",
+   desc:"Création graphique",url:"https://www.canva.com"},
+
+  {name:"ChatGPT",icon:"🤖",category:"Intelligence artificielle",
+   desc:"Assistant intelligent",url:"https://chatgpt.com"},
+
+  {name:"WhatsApp",icon:"💬",category:"Communication",
+   desc:"Communication",url:"https://web.whatsapp.com"},
+
+  {name:"Google Drive",icon:"📁",category:"Productivité",
+   desc:"Stockage de fichiers",url:"https://drive.google.com"},
+
+  {name:"Gmail",icon:"✉️",category:"Communication",
+   desc:"Messagerie électronique",url:"https://mail.google.com"},
+
+  {name:"YouTube",icon:"▶️",category:"Médias",
+   desc:"Vidéos et médias",url:"https://youtube.com"},
+
+  {name:"Notion",icon:"📝",category:"Productivité",
+   desc:"Organisation et notes",url:"https://notion.so"},
+
+  {name:"GitHub",icon:"💻",category:"Développement",
+   desc:"Développement informatique",url:"https://github.com"},
+
+  {name:"Supabase",icon:"⚡",category:"Développement",
+   desc:"Base de données",url:"https://supabase.com"},
+
+  {name:"Cloudflare",icon:"☁️",category:"Développement",
+   desc:"Hébergement et sécurité",url:"https://cloudflare.com"}
+];
+
+let activeCategory = "Toutes";
+let favorites = [];
+
+const list = document.getElementById("appList");
+const favoriteList = document.getElementById("favoriteList");
+const search = document.getElementById("search");
+
+function showMessage(message) {
+  document.getElementById("message").textContent = message;
+}
+
+function showDashboard(user) {
+  document.getElementById("auth").classList.add("hidden");
+  document.getElementById("dashboard").classList.remove("hidden");
+  document.getElementById("logout").classList.remove("hidden");
+
+  favorites = JSON.parse(
+    localStorage.getItem("primo_favorites_" + user.id) || "[]"
+  );
+
+  renderCategories();
+  renderApps();
+  renderFavorites();
+}
+
+function renderCategories() {
+  const categories = [
+    "Toutes",
+    ...new Set(apps.map(app => app.category))
+  ];
+
+  document.getElementById("categories").innerHTML =
+    categories.map(category => `
+      <button
+        class="category-btn ${activeCategory === category ? "active" : ""}"
+        data-category="${category}"
+      >${category}</button>
+    `).join("");
+
+  document.querySelectorAll(".category-btn").forEach(button => {
+    button.addEventListener("click", () => {
+      activeCategory = button.dataset.category;
+      renderCategories();
+      renderApps();
+    });
+  });
+}
+
+function renderApps() {
+  const query = search.value.toLowerCase();
+
+  const filtered = apps.filter(app =>
+    (activeCategory === "Toutes" ||
+     app.category === activeCategory) &&
+    (app.name.toLowerCase().includes(query) ||
+     app.category.toLowerCase().includes(query))
+  );
+
+  document.getElementById("totalApps").textContent = apps.length;
+
+  if (!filtered.length) {
+    list.innerHTML = '<div class="empty">Aucune application trouvée.</div>';
+    return;
+  }
+
+  list.innerHTML = filtered.map(app => `
+    <div class="card">
+      <div class="app-icon">${app.icon}</div>
+      <h3>${app.name}</h3>
+      <p>${app.desc}</p>
+      <small>${app.category}</small>
+      <div class="app-actions">
+        <a class="open-btn"
+          href="${app.url}"
+          target="_blank"
+          rel="noopener noreferrer">Ouvrir ↗</a>
+        <button class="favorite-btn"
+          onclick="toggleFavorite('${app.name}')">
+          ${favorites.includes(app.name) ? "★" : "☆"}
+        </button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function renderFavorites() {
+  document.getElementById("totalFavorites").textContent =
+    favorites.length;
+
+  const selected = apps.filter(app =>
+    favorites.includes(app.name)
+  );
+
+  if (!selected.length) {
+    favoriteList.innerHTML =
+      '<div class="empty">Aucun favori pour le moment.</div>';
+    return;
+  }
+
+  favoriteList.innerHTML = selected.map(app => `
+    <div class="card">
+      <div class="app-icon">${app.icon}</div>
+      <h3>${app.name}</h3>
+      <p>${app.desc}</p>
+      <div class="app-actions">
+        <a class="open-btn" href="${app.url}"
+          target="_blank" rel="noopener noreferrer">Ouvrir ↗</a>
+        <button class="favorite-btn"
+          onclick="toggleFavorite('${app.name}')">★</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function toggleFavorite(name) {
+  if (!supabaseClient) return;
+
+  const userId = currentUser.id;
+
+  favorites = favorites.includes(name)
+    ? favorites.filter(item => item !== name)
+    : [...favorites, name];
+
+  localStorage.setItem(
+    "primo_favorites_" + userId,
+    JSON.stringify(favorites)
+  );
+
+  renderApps();
+  renderFavorites();
+}
+
+let currentUser = null;
+
+async function signUp() {
+  if (!supabaseClient) {
+    return showMessage("Configuration Supabase nécessaire.");
+  }
+
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  if (!email || password.length < 6) {
+    return showMessage("Vérifie ton e-mail et ton mot de passe (6 caractères minimum).");
+  }
+
+  const {error} = await supabaseClient.auth.signUp({
+    email,
+    password
+  });
+
+  showMessage(error
+    ? error.message
+    : "Inscription effectuée. Vérifie ton e-mail si nécessaire.");
+}
+
+async function signIn() {
+  if (!supabaseClient) {
+    return showMessage("Configuration Supabase nécessaire.");
+  }
+
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  if (!email || !password) {
+    return showMessage("Renseigne ton e-mail et ton mot de passe.");
+  }
+
+  const {data,error} =
+    await supabaseClient.auth.signInWithPassword({
+      email,
+      password
+    });
+
+  if (error) return showMessage(error.message);
+
+  currentUser = data.user;
+  showDashboard(data.user);
+}
+
+async function logout() {
+  if (supabaseClient) {
+    await supabaseClient.auth.signOut();
+  }
+}
+
+function showLogin() {
+  currentUser = null;
+  document.getElementById("dashboard").classList.add("hidden");
+  document.getElementById("auth").classList.remove("hidden");
+  document.getElementById("logout").classList.add("hidden");
+}
+
+async function initialize() {
+  if (!supabaseClient) {
+    showMessage("Configuration Supabase à vérifier.");
+    return;
+  }
+
+  const {data} = await supabaseClient.auth.getSession();
+
+  if (data.session) {
+    currentUser = data.session.user;
+    showDashboard(currentUser);
+  }
+
+  supabaseClient.auth.onAuthStateChange(
+    (_event, session) => {
+      if (session) {
+        currentUser = session.user;
+        showDashboard(currentUser);
+      } else {
+        showLogin();
+      }
+    }
+  );
+}
+
+search.addEventListener("input", renderApps);
+
+initialize();
+
+</script>
+</body>
+</html>
